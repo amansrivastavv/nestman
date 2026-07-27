@@ -1,4 +1,4 @@
-import { PackageManager } from '../types/config.js';
+import { PackageManager, DatabaseType } from '../types/config.js';
 
 /**
  * Context passed to plugins containing metadata about the target project.
@@ -7,6 +7,7 @@ export interface PluginContext {
   projectName: string;
   projectPath: string;
   packageManager: PackageManager;
+  database: DatabaseType;
   selectedOptions: Record<string, boolean>;
 }
 
@@ -27,5 +28,6 @@ export type PluginStatus = 'installed' | 'skipped' | 'failed';
 export interface PluginResult {
   plugin: Plugin;
   status: PluginStatus;
+  subTasks?: string[];
   error?: Error;
 }

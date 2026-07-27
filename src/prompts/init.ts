@@ -1,17 +1,18 @@
 import prompts from 'prompts';
-import { ProjectConfig, PackageManager } from '../types/config.js';
+import { ProjectConfig, PackageManager, DatabaseType } from '../types/config.js';
 import { plugins } from '../plugins/index.js';
 import { logger } from '../utils/logger.js';
 
 /**
- * Interactively prompts user for project options and feature selection.
- * Feature questions are dynamically generated from the plugin registry.
+ * Interactively prompts user for project options including Database selection.
  *
  * @param defaultProjectName Suggested initial project name
  * @returns ProjectConfig object or null if cancelled
  */
 export async function promptInit(defaultProjectName = 'my-nest-app'): Promise<ProjectConfig | null> {
-  const pluginQuestions = plugins.map((plugin) => ({
+  const featurePlugins = plugins.filter((p) => p.id !== 'prisma');
+
+  const pluginQuestions = featurePlugins.map((plugin) => ({
     type: 'confirm' as const,
     name: plugin.id,
     message: `Include ${plugin.displayName}? (${plugin.description})`,
@@ -47,6 +48,17 @@ export async function promptInit(defaultProjectName = 'my-nest-app'): Promise<Pr
         ],
         initial: 0,
       },
+      {
+        type: 'select',
+        name: 'database',
+        message: 'Which database would you like to configure with Prisma?',
+        choices: [
+          { title: 'PostgreSQL', value: 'postgresql' },
+          { title: 'MySQL', value: 'mysql' },
+          { title: 'None (No Database)', value: 'none' },
+        ],
+        initial: 0,
+      },
       ...pluginQuestions,
     ],
     {
@@ -56,15 +68,21 @@ export async function promptInit(defaultProjectName = 'my-nest-app'): Promise<Pr
     }
   );
 
-  if (!response.projectName || !response.packageManager) {
+  if (!response.projectName || !response.packageManager || !response.database) {
     return null;
   }
 
-  const { projectName, packageManager, ...selectedOptions } = response;
+  const { projectName, packageManager, database, ...otherOptions } = response;
+
+  const selectedOptions: Record<string, boolean> = {
+    ...otherOptions,
+    prisma: database !== 'none',
+  };
 
   return {
     projectName: (projectName as string).trim(),
     packageManager: packageManager as PackageManager,
-    selectedOptions: selectedOptions as Record<string, boolean>,
+    database: database as DatabaseType,
+    selectedOptions,
   };
 }

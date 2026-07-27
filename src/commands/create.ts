@@ -35,6 +35,7 @@ export async function createCommand(projectNameInput?: string): Promise<void> {
     projectName: config.projectName,
     projectPath: resolveAbsolutePath(config.projectName),
     packageManager: config.packageManager,
+    database: config.database,
     selectedOptions: config.selectedOptions,
   };
 
@@ -47,9 +48,17 @@ export async function createCommand(projectNameInput?: string): Promise<void> {
 
   for (const res of pluginResults) {
     if (res.status === 'installed') {
-      logger.success(`${res.plugin.displayName} configured`);
-      if (res.plugin.id === 'jwt') {
-        logger.success('Auth module generated');
+      if (res.plugin.id === 'prisma') {
+        logger.success('Prisma installed');
+        logger.success('schema.prisma generated');
+        logger.success('DATABASE_URL configured');
+        logger.success('PrismaModule created');
+        logger.success('Prisma Client generated');
+      } else {
+        logger.success(`${res.plugin.displayName} configured`);
+        if (res.plugin.id === 'jwt') {
+          logger.success('Auth module generated');
+        }
       }
     } else if (res.status === 'skipped') {
       logger.success(`${res.plugin.displayName} skipped`);
