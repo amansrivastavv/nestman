@@ -5,12 +5,13 @@ import { logger } from '../utils/logger.js';
 
 /**
  * Interactively prompts user for project options including Database selection.
+ * Enterprise Foundation plugin ('common') is automatically enabled for all projects.
  *
  * @param defaultProjectName Suggested initial project name
  * @returns ProjectConfig object or null if cancelled
  */
 export async function promptInit(defaultProjectName = 'my-nest-app'): Promise<ProjectConfig | null> {
-  const featurePlugins = plugins.filter((p) => p.id !== 'prisma');
+  const featurePlugins = plugins.filter((p) => p.id !== 'prisma' && p.id !== 'common');
 
   const pluginQuestions = featurePlugins.map((plugin) => ({
     type: 'confirm' as const,
@@ -76,6 +77,7 @@ export async function promptInit(defaultProjectName = 'my-nest-app'): Promise<Pr
 
   const selectedOptions: Record<string, boolean> = {
     ...otherOptions,
+    common: true, // Always enable Enterprise Backend Foundation
     prisma: database !== 'none',
   };
 
