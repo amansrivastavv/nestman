@@ -1,12 +1,15 @@
 import chalk from 'chalk';
 import { promptInit } from '../prompts/init.js';
 import { createNestProject } from '../generators/create-project.js';
+import { runPlugins } from '../plugins/runner.js';
+import { PluginContext } from '../plugins/types.js';
 import { logger } from '../utils/logger.js';
+import { resolveAbsolutePath } from '../utils/file.js';
 
 /**
- * Main command handler for creating a new NestJS project.
+ * Main command orchestrator for creating NestJS projects and running installed plugins.
  *
- * @param projectNameInput Optional project name passed via command line argument
+ * @param projectNameInput Optional project name passed from command line argument
  */
 export async function createCommand(projectNameInput?: string): Promise<void> {
   // 1. Welcome banner
@@ -19,17 +22,42 @@ export async function createCommand(projectNameInput?: string): Promise<void> {
     return;
   }
 
-  // 3. Create NestJS project
+  // 3. Create Base NestJS project
   try {
     await createNestProject(config.projectName, config.packageManager);
-
-    // 4. Print success message
-    console.log('');
-    logger.success(chalk.bold.green(`Project "${config.projectName}" is ready!`));
-    console.log(chalk.cyan(`\nNext steps:\n`));
-    console.log(`  ${chalk.bold(`cd ${config.projectName}`)}`);
-    console.log(`  ${chalk.bold(`${config.packageManager} run start:dev`)}\n`);
   } catch {
     process.exitCode = 1;
+    return;
   }
+
+  // 4. Construct shared Plugin Context
+  const context: PluginContext = {
+    projectName: config.projectName,
+    projectPath: resolveAbsolutePath(config.projectName),
+    packageManager: config.packageManager,
+    selectedOptions: config.selectedOptions,
+  };
+
+  // 5. Execute Plugins
+  const pluginResults = await runPlugins(context);
+
+  // 6. Display Summary Output
+  console.log('');
+  logger.success('NestJS project created');
+
+  for (const res of pluginResults) {
+    if (res.status === 'installed') {
+      logger.success(`${res.plugin.displayName} installed`);
+    } else if (res.status === 'skipped') {
+      logger.success(`${res.plugin.displayName} skipped`);
+    } else if (res.status === 'failed') {
+      logger.error(`${res.plugin.displayName} failed`);
+    }
+  }
+
+  logger.success('Project ready');
+
+  console.log(chalk.cyan(`\nNext steps:\n`));
+  console.log(`  ${chalk.bold(`cd ${config.projectName}`)}`);
+  console.log(`  ${chalk.bold(`${config.packageManager} run start:dev`)}\n`);
 }

@@ -1,14 +1,23 @@
 import prompts from 'prompts';
 import { ProjectConfig, PackageManager } from '../types/config.js';
+import { plugins } from '../plugins/index.js';
 import { logger } from '../utils/logger.js';
 
 /**
- * Prompts the user interactively for project creation configuration.
+ * Interactively prompts user for project options and feature selection.
+ * Feature questions are dynamically generated from the plugin registry.
  *
- * @param defaultProjectName Initial project name suggestion
- * @returns ProjectConfig object if completed, null if cancelled by user
+ * @param defaultProjectName Suggested initial project name
+ * @returns ProjectConfig object or null if cancelled
  */
 export async function promptInit(defaultProjectName = 'my-nest-app'): Promise<ProjectConfig | null> {
+  const pluginQuestions = plugins.map((plugin) => ({
+    type: 'confirm' as const,
+    name: plugin.id,
+    message: `Include ${plugin.displayName}? (${plugin.description})`,
+    initial: true,
+  }));
+
   const response = await prompts(
     [
       {
@@ -38,6 +47,7 @@ export async function promptInit(defaultProjectName = 'my-nest-app'): Promise<Pr
         ],
         initial: 0,
       },
+      ...pluginQuestions,
     ],
     {
       onCancel: () => {
@@ -50,8 +60,11 @@ export async function promptInit(defaultProjectName = 'my-nest-app'): Promise<Pr
     return null;
   }
 
+  const { projectName, packageManager, ...selectedOptions } = response;
+
   return {
-    projectName: response.projectName.trim(),
-    packageManager: response.packageManager as PackageManager,
+    projectName: (projectName as string).trim(),
+    packageManager: packageManager as PackageManager,
+    selectedOptions: selectedOptions as Record<string, boolean>,
   };
 }
