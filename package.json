@@ -1,0 +1,32 @@
+{
+  "name": "create-nestman",
+  "version": "1.0.0",
+  "description": "CLI tool to generate Nestman projects",
+  "main": "dist/index.js",
+  "bin": {
+    "create-nestman": "./dist/index.js"
+  },
+  "scripts": {
+    "build": "tsc",
+    "dev": "tsx src/index.ts",
+    "start": "node dist/index.js"
+  },
+  "keywords": [],
+  "author": "",
+  "license": "ISC",
+  "type": "module",
+  "dependencies": {
+    "chalk": "^6.0.0",
+    "commander": "^15.0.0",
+    "execa": "^10.0.0",
+    "fs-extra": "^11.4.0",
+    "ora": "^9.4.1",
+    "prompts": "^2.4.2"
+  },
+  "devDependencies": {
+    "@types/fs-extra": "^11.0.4",
+    "@types/node": "^26.1.2",
+    "tsx": "^4.23.1",
+    "typescript": "^7.0.2"
+  }
+}
