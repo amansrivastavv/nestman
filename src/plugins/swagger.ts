@@ -1,10 +1,10 @@
 import path from 'node:path';
 import { Plugin, PluginContext } from './types.js';
 import { installPackages } from '../utils/install-package.js';
-import { fileExists, replaceInFile } from '../utils/modify-file.js';
+import { addImport, insertCodeBefore, fileExists } from '../utils/modify-file.js';
 
 /**
- * Plugin to setup Swagger (OpenAPI) documentation in NestJS.
+ * Swagger Plugin: Configures OpenAPI documentation exposed at /docs.
  */
 export const swaggerPlugin: Plugin = {
   id: 'swagger',
@@ -12,32 +12,31 @@ export const swaggerPlugin: Plugin = {
   description: 'API documentation generator using OpenAPI/Swagger',
   dependencies: ['@nestjs/swagger', 'swagger-ui-express'],
   async install(context: PluginContext): Promise<void> {
+    // 1. Install dependencies
     if (this.dependencies && this.dependencies.length > 0) {
       await installPackages(context.projectPath, context.packageManager, this.dependencies);
     }
 
+    // 2. Modify src/main.ts idempotently
     const mainTsPath = path.join(context.projectPath, 'src', 'main.ts');
 
     if (await fileExists(mainTsPath)) {
-      const swaggerSetup = `
-  const config = new DocumentBuilder()
+      await addImport(
+        mainTsPath,
+        "import { DocumentBuilder, SwaggerModule } from '@nestjs/swagger';"
+      );
+
+      const swaggerCode = `  const swaggerConfig = new DocumentBuilder()
     .setTitle('${context.projectName}')
     .setDescription('API documentation for ${context.projectName}')
     .setVersion('1.0')
     .addBearerAuth()
     .build();
-  const documentFactory = () => SwaggerModule.createDocument(app, config);
-  SwaggerModule.setup('api', app, documentFactory);
+  const swaggerDocument = () => SwaggerModule.createDocument(app, swaggerConfig);
+  SwaggerModule.setup('docs', app, swaggerDocument);
+`;
 
-  await app.listen`;
-
-      await replaceInFile(
-        mainTsPath,
-        "import { NestFactory } from '@nestjs/core';",
-        "import { NestFactory } from '@nestjs/core';\nimport { DocumentBuilder, SwaggerModule } from '@nestjs/swagger';"
-      );
-
-      await replaceInFile(mainTsPath, /await app\.listen/g, swaggerSetup);
+      await insertCodeBefore(mainTsPath, /await app\.listen/, swaggerCode);
     }
   },
 };

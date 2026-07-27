@@ -47,7 +47,10 @@ export async function createCommand(projectNameInput?: string): Promise<void> {
 
   for (const res of pluginResults) {
     if (res.status === 'installed') {
-      logger.success(`${res.plugin.displayName} installed`);
+      logger.success(`${res.plugin.displayName} configured`);
+      if (res.plugin.id === 'jwt') {
+        logger.success('Auth module generated');
+      }
     } else if (res.status === 'skipped') {
       logger.success(`${res.plugin.displayName} skipped`);
     } else if (res.status === 'failed') {

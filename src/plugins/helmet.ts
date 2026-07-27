@@ -1,10 +1,10 @@
 import path from 'node:path';
 import { Plugin, PluginContext } from './types.js';
 import { installPackages } from '../utils/install-package.js';
-import { fileExists, replaceInFile } from '../utils/modify-file.js';
+import { addImport, insertCodeAfter, fileExists } from '../utils/modify-file.js';
 
 /**
- * Plugin to setup Helmet security headers middleware in NestJS.
+ * Helmet Plugin: Installs helmet and configures HTTP security headers middleware in src/main.ts.
  */
 export const helmetPlugin: Plugin = {
   id: 'helmet',
@@ -12,23 +12,20 @@ export const helmetPlugin: Plugin = {
   description: 'Security middleware setting HTTP headers',
   dependencies: ['helmet'],
   async install(context: PluginContext): Promise<void> {
+    // 1. Install dependency
     if (this.dependencies && this.dependencies.length > 0) {
       await installPackages(context.projectPath, context.packageManager, this.dependencies);
     }
 
+    // 2. Modify src/main.ts idempotently
     const mainTsPath = path.join(context.projectPath, 'src', 'main.ts');
 
     if (await fileExists(mainTsPath)) {
-      await replaceInFile(
+      await addImport(mainTsPath, "import helmet from 'helmet';");
+      await insertCodeAfter(
         mainTsPath,
-        "import { NestFactory } from '@nestjs/core';",
-        "import { NestFactory } from '@nestjs/core';\nimport helmet from 'helmet';"
-      );
-
-      await replaceInFile(
-        mainTsPath,
-        'const app = await NestFactory.create(AppModule);',
-        'const app = await NestFactory.create(AppModule);\n  app.use(helmet());'
+        /const app = await NestFactory\.create\(AppModule\);/,
+        '  app.use(helmet());'
       );
     }
   },
